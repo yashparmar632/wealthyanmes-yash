@@ -1,483 +1,643 @@
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import Lenis from '@studio-freight/lenis';
+import { useState, useEffect, useRef, useCallback } from "react";
 
-// ── THEME TOKENS ────────────────────────────────────────────────────────────
-const DARK = {
-  bg:           "#0D1B2A",
-  bg2:          "#162333",
-  bg3:          "#1a2d40",
-  bg4:          "#1E1E2E",
-  text:         "#FFFFFF",
-  text2:        "#F8F5EF",
-  muted:        "#9CA3AF",
-  muted2:       "#6B7280",
-  gold:         "#C9A84C",
-  goldLight:    "#E8C96A",
-  goldTint:     "rgba(201,168,76,0.15)",
-  goldDim:      "rgba(201,168,76,0.10)",
-  goldBorder:   "rgba(201,168,76,0.30)",
-  cardBg:       "rgba(255,255,255,0.03)",
-  cardBorder:   "rgba(255,255,255,0.08)",
-  sectionBorder:"rgba(255,255,255,0.05)",
-  pillBg:       "rgba(201,168,76,0.10)",
-  inputBg:      "rgba(255,255,255,0.05)",
-  trustBg:      "rgba(255,255,255,0.03)",
-  trustBorder:  "rgba(255,255,255,0.07)",
-  tickerBg:     "rgba(201,168,76,0.07)",
-  divider:      "rgba(255,255,255,0.07)",
-  footerBg:     "#1E1E2E",
-  modalBg:      "#1a2d40",
-  hiwMidBg:     "rgba(201,168,76,0.06)",
-  hiwColBorder: "rgba(255,255,255,0.06)",
-  tagCatBg:     "rgba(255,255,255,0.06)",
-  tagCatColor:  "#9CA3AF",
-  navBg:        "rgba(13,27,42,0.92)",
-  shadowCard:   "0 8px 32px rgba(0,0,0,0.4)",
-  catBg:        "#1a2d40",
-  green:        "#10B981",
-};
-
-const LIGHT = {
-  bg:           "#F5EFE4",
-  bg2:          "#F8F5EF",
-  bg3:          "#EDE5D8",
-  bg4:          "#DDD4C2",
-  text:         "#0D1B2A",
-  text2:        "#1a2d40",
-  muted:        "#5A4E3A",
-  muted2:       "#7A6E5A",
-  gold:         "#A8831E",
-  goldLight:    "#C9A84C",
-  goldTint:     "#F5E6C0",
-  goldDim:      "rgba(168,131,30,0.10)",
-  goldBorder:   "rgba(168,131,30,0.30)",
-  cardBg:       "#FFFFFF",
-  cardBorder:   "rgba(168,131,30,0.35)",
-  sectionBorder:"rgba(0,0,0,0.06)",
-  pillBg:       "rgba(168,131,30,0.10)",
-  inputBg:      "rgba(255,255,255,0.80)",
-  trustBg:      "#FFFFFF",
-  trustBorder:  "rgba(168,131,30,0.20)",
-  tickerBg:     "rgba(168,131,30,0.08)",
-  divider:      "rgba(0,0,0,0.08)",
-  footerBg:     "#DDD4C2",
-  modalBg:      "#F0E8D8",
-  hiwMidBg:     "#F5E6C0",
-  hiwColBorder: "rgba(0,0,0,0.07)",
-  tagCatBg:     "#F5E6C0",
-  tagCatColor:  "#7A5B0A",
-  navBg:        "rgba(245,239,228,0.94)",
-  shadowCard:   "0 4px 20px rgba(0,0,0,0.10), 0 1px 4px rgba(0,0,0,0.08)",
-  catBg:        "#FFFFFF",
-  green:        "#10B981",
-};
-
-// ── STATIC DATA ──────────────────────────────────────────────────────────────
-const domains = [
-  { name: "Forge.ai",       price: "$48,000",  tld: ".AI",  category: "AI & Tech",  hot: true,  featured: false, searches: "22K/mo" },
-  { name: "VaultX.io",      price: "$31,500",  tld: ".IO",  category: "Finance",    hot: false, featured: true,  searches: "18K/mo" },
-  { name: "Nexara.com",     price: "$75,000",  tld: ".COM", category: "Brandable",  hot: false, featured: false, searches: "9K/mo"  },
-  { name: "CryptoEdge.com", price: "$120,000", tld: ".COM", category: "Crypto",     hot: false, featured: true,  searches: "41K/mo" },
-  { name: "HealthAxis.co",  price: "$22,000",  tld: ".CO",  category: "Health",     hot: false, featured: false, searches: "14K/mo" },
-  { name: "Lumio.io",       price: "$19,800",  tld: ".IO",  category: "Brandable",  hot: true,  featured: false, searches: "7K/mo"  },
-];
-
-const CatIcon = ({ type, size = 24, color = "currentColor" }) => {
-  const s = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" };
-  const icons = {
-    ai:      <svg {...s}><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h3a3 3 0 0 1 3 3v1h1a2 2 0 0 1 0 4h-1v1a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3v-1H5a2 2 0 0 1 0-4h1v-1a3 3 0 0 1 3-3h3V5.73A2 2 0 0 1 10 4a2 2 0 0 1 2-2z"/><circle cx="9.5" cy="12.5" r="1"/><circle cx="14.5" cy="12.5" r="1"/></svg>,
-    finance: <svg {...s}><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>,
-    tech:    <svg {...s}><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>,
-    health:  <svg {...s}><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>,
-    estate:  <svg {...s}><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
-    ecom:    <svg {...s}><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>,
-    travel:  <svg {...s}><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>,
-    legal:   <svg {...s}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
-  };
-  return icons[type] || null;
-};
-
-const categories = [
-  { name: "AI & Automation",  icon: "ai",     count: 312 },
-  { name: "Finance & Crypto", icon: "finance", count: 487 },
-  { name: "Tech & Software",  icon: "tech",    count: 634 },
-  { name: "Health & Wellness",icon: "health",  count: 218 },
-  { name: "Real Estate",      icon: "estate",  count: 156 },
-  { name: "E-Commerce",       icon: "ecom",    count: 293 },
-  { name: "Travel & Luxury",  icon: "travel",  count: 174 },
-  { name: "Legal & Pro",      icon: "legal",   count: 98  },
-];
-
-const testimonials = [
-  { quote: "Found our brand name in under 10 minutes. The domain WealthyNames had was perfect — Forge.ai. Worth every penny.", name: "Marcus Chen",  role: "Founder, Forge AI"   },
-  { quote: "As a domain investor, this is the most serious marketplace I've used. The curation is exceptional and the process is seamless.", name: "Priya Nair",   role: "Domain Investor"    },
-  { quote: "We acquired CryptoEdge.com through WealthyNames. The escrow process was smooth and the team was incredibly professional.", name: "James O'Brien", role: "CEO, CryptoEdge"   },
-];
-
-const sales = [
-  "🔥 Nexara.com — $75,000", "⚡ AIForge.io — $42,000",
-  "💎 CryptoVault.com — $210,000", "🔥 Lumio.io — $19,800",
-  "⚡ HealthAxis.co — $22,000",  "💎 TradeSphere.com — $88,000",
-];
-
-// ── COMPONENT ────────────────────────────────────────────────────────────────
-export default function WealthyNamesDemo() {
-  const [isDark,         setIsDark]         = useState(true);
-  const [activeNav,      setActiveNav]      = useState("Browse Domains");
-  const [search,         setSearch]         = useState("");
-  const [scrolled,       setScrolled]       = useState(false);
-  const [testimonialIdx, setTestimonialIdx] = useState(0);
-  const [offerDomain,    setOfferDomain]    = useState(null);
-  const [knobBounce,     setKnobBounce]     = useState(false);
-
-  const T = isDark ? DARK : LIGHT;
-  const ff = {
-    heading: "'Playfair Display', Georgia, serif",
-    body:    "'DM Sans', sans-serif",
-  };
-
-  // ── EFFECTS ────────────────────────────────────────────────────────────────
+// ── Scroll animation hook ──────────────────────────────────────────────────
+function useInView(threshold = 0.15) {
+  const ref = useRef(null);
+  const [inView, setInView] = useState(false);
   useEffect(() => {
-    // 1. Initialize Lenis for Smooth Inertial Scrolling (Spaceship-style)
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      direction: 'vertical',
-      gestureDirection: 'vertical',
-      smooth: true,
-      mouseMultiplier: 1,
-      smoothTouch: false,
-      touchMultiplier: 2,
-      infinite: false,
-    });
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) setInView(true); },
+      { threshold }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [threshold]);
+  return [ref, inView];
+}
 
-    function raf(time) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
-    requestAnimationFrame(raf);
+// ── Animated counter ──────────────────────────────────────────────────────
+function Counter({ end, suffix = "", duration = 2000 }) {
+  const [count, setCount] = useState(0);
+  const [ref, inView] = useInView(0.5);
+  useEffect(() => {
+    if (!inView) return;
+    let start = 0;
+    const step = end / (duration / 16);
+    const timer = setInterval(() => {
+      start += step;
+      if (start >= end) { setCount(end); clearInterval(timer); }
+      else setCount(Math.floor(start));
+    }, 16);
+    return () => clearInterval(timer);
+  }, [inView, end, duration]);
+  return <span ref={ref}>{count.toLocaleString()}{suffix}</span>;
+}
 
-    // Fonts & Global CSS
-    const link = document.createElement("link");
-    link.rel  = "stylesheet";
-    link.href = "https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500;600&display=swap";
-    document.head.appendChild(link);
+// ── Particle Canvas ───────────────────────────────────────────────────────
+function ParticleCanvas() {
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    let raf;
+    const resize = () => { canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight; };
+    resize();
+    window.addEventListener("resize", resize);
 
-    const style = document.createElement("style");
-    style.textContent = `
-      @keyframes goldPulse   { 0%,100%{box-shadow:0 0 0 0 rgba(201,168,76,0)} 50%{box-shadow:0 0 18px 6px rgba(201,168,76,0.28)} }
-      @keyframes goldPulseL  { 0%,100%{box-shadow:0 0 0 0 rgba(168,131,30,0)} 50%{box-shadow:0 0 18px 6px rgba(168,131,30,0.22)} }
-      @keyframes ticker      { from{transform:translateX(0)} to{transform:translateX(-50%)} }
-      @keyframes knobBounce  { 0%{transform:scale(1)} 40%{transform:scale(1.3)} 70%{transform:scale(0.9)} 100%{transform:scale(1)} }
-      @keyframes meshDrift   { 0%{transform:translate(0,0) scale(1)} 33%{transform:translate(40px,-30px) scale(1.08)} 66%{transform:translate(-30px,20px) scale(0.95)} 100%{transform:translate(0,0) scale(1)} }
-      @keyframes meshDrift2  { 0%{transform:translate(0,0) scale(1)} 33%{transform:translate(-50px,40px) scale(1.06)} 66%{transform:translate(30px,-20px) scale(0.97)} 100%{transform:translate(0,0) scale(1)} }
-      @keyframes meshDrift3  { 0%{transform:translate(0,0)} 50%{transform:translate(20px,30px)} 100%{transform:translate(0,0)} }
-      
-      /* Spaceship interactive glow effects */
-      .spaceship-card {
-        transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
+    const particles = Array.from({ length: 80 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.5 + 0.3,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      alpha: Math.random() * 0.5 + 0.2,
+    }));
+
+    const draw = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0) p.x = canvas.width;
+        if (p.x > canvas.width) p.x = 0;
+        if (p.y < 0) p.y = canvas.height;
+        if (p.y > canvas.height) p.y = 0;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(201,168,76,${p.alpha})`;
+        ctx.fill();
+      });
+      // Draw connecting lines
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 100) {
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.strokeStyle = `rgba(201,168,76,${0.08 * (1 - dist / 100)})`;
+            ctx.lineWidth = 0.5;
+            ctx.stroke();
+          }
+        }
       }
-      .spaceship-card:hover {
-        transform: translateY(-8px) scale(1.02);
-      }
-      .spaceship-card-dark:hover  { box-shadow: 0 12px 40px rgba(0,0,0,0.6), 0 0 25px 5px rgba(201,168,76,0.15) !important; border-color: rgba(201,168,76,0.4) !important; }
-      .spaceship-card-light:hover { box-shadow: 0 12px 40px rgba(0,0,0,0.1), 0 0 25px 5px rgba(168,131,30,0.15) !important; border-color: rgba(168,131,30,0.4) !important; }
-      
-      .knob-bounce  { animation: knobBounce 0.4s cubic-bezier(0.34,1.56,0.64,1); }
-      .btn-pulse-dark  { animation: goldPulse  3s ease infinite; }
-      .btn-pulse-light { animation: goldPulseL 3s ease infinite; }
-    `;
-    document.head.appendChild(style);
-
-    const onScroll = () => setScrolled(window.scrollY > 60);
-    window.addEventListener("scroll", onScroll);
-    const iv = setInterval(() => setTestimonialIdx(i => (i + 1) % testimonials.length), 4200);
-
-    return () => { 
-      window.removeEventListener("scroll", onScroll); 
-      clearInterval(iv); 
-      lenis.destroy();
+      raf = requestAnimationFrame(draw);
     };
+    draw();
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); };
+  }, []);
+  return <canvas ref={canvasRef} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0.7 }} />;
+}
+
+// ── Animated Section Wrapper ──────────────────────────────────────────────
+function Reveal({ children, delay = 0, direction = "up", className = "" }) {
+  const [ref, inView] = useInView();
+  const transforms = { up: "translateY(50px)", left: "translateX(-50px)", right: "translateX(50px)", none: "none" };
+  return (
+    <div ref={ref} className={className} style={{
+      opacity: inView ? 1 : 0,
+      transform: inView ? "none" : transforms[direction],
+      transition: `opacity 0.8s ease ${delay}s, transform 0.8s cubic-bezier(0.16,1,0.3,1) ${delay}s`,
+    }}>
+      {children}
+    </div>
+  );
+}
+
+// ── Domain data ───────────────────────────────────────────────────────────
+const DOMAINS = [
+  { name: "Venture.ai", price: "$125,000", tld: ".AI", cat: "Tech", hot: true, score: 98 },
+  { name: "NeoBank.com", price: "$88,000", tld: ".COM", cat: "Finance", featured: true, score: 95 },
+  { name: "HealthFlow.io", price: "$32,000", tld: ".IO", cat: "Health", score: 89 },
+  { name: "MetaLand.com", price: "$210,000", tld: ".COM", cat: "Real Estate", hot: true, score: 97 },
+  { name: "SwiftPay.co", price: "$47,500", tld: ".CO", cat: "Finance", featured: true, score: 91 },
+  { name: "Cognify.ai", price: "$56,000", tld: ".AI", cat: "AI", score: 93 },
+  { name: "LuxVilla.com", price: "$145,000", tld: ".COM", cat: "Real Estate", score: 92 },
+  { name: "TradeMind.com", price: "$63,000", tld: ".COM", cat: "Finance", featured: true, score: 88 },
+];
+
+const CATEGORIES = [
+  { name: "Tech & Software", icon: "⬡", gradient: "linear-gradient(135deg,#0f2744,#1a3a5c)" },
+  { name: "Finance & Crypto", icon: "◈", gradient: "linear-gradient(135deg,#1a2a0f,#2a4a1a)" },
+  { name: "Health & Wellness", icon: "◉", gradient: "linear-gradient(135deg,#1a0f2a,#2a1a3a)" },
+  { name: "Real Estate", icon: "▲", gradient: "linear-gradient(135deg,#2a1a0f,#4a2a1a)" },
+  { name: "AI & Automation", icon: "⬡", gradient: "linear-gradient(135deg,#0f1a2a,#1a2a3a)" },
+  { name: "E-Commerce", icon: "◈", gradient: "linear-gradient(135deg,#2a0f1a,#3a1a2a)" },
+  { name: "Travel", icon: "◎", gradient: "linear-gradient(135deg,#0f2a1a,#1a3a2a)" },
+  { name: "Legal & Pro", icon: "◇", gradient: "linear-gradient(135deg,#1a1a0f,#2a2a1a)" },
+];
+
+const TESTIMONIALS = [
+  { name: "James Whitfield", role: "Founder, NovaTech Labs", text: "Acquired our dream domain in 48 hours. The process was seamless and the team was incredibly professional. WealthyNames is in a league of its own." },
+  { name: "Sarah Chen", role: "Brand Strategist", text: "I've used every major marketplace. Nothing compares to the curation and buying experience here. My clients are always impressed." },
+  { name: "Alejandro Ruiz", role: "Serial Entrepreneur", text: "Sold three domains in under 30 days. The verified buyer pool is real, and the escrow process gave me total peace of mind." },
+];
+
+const BLOG_POSTS = [
+  { title: "Why Short .COM Domains Are Still Worth Millions in 2026", date: "May 20, 2026", excerpt: "Despite the explosion of new gTLDs, the premium .com remains the undisputed king of digital real estate." },
+  { title: "How to Value a Domain Name: A Complete 2026 Guide", date: "May 12, 2026", excerpt: "Understanding domain valuation is part science, part art. We break down every factor that affects price." },
+  { title: "Top 10 Domain Sales of All Time and What They Teach Us", date: "May 5, 2026", excerpt: "From Voice.com at $30M to Insurance.com at $35.6M — the deals that defined the industry." },
+];
+
+// ── Domain Card ───────────────────────────────────────────────────────────
+function DomainCard({ domain, delay = 0 }) {
+  const [ref, inView] = useInView();
+  const [hovered, setHovered] = useState(false);
+  return (
+    <div ref={ref} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+      style={{
+        opacity: inView ? 1 : 0,
+        transform: inView ? (hovered ? "translateY(-8px) scale(1.02)" : "translateY(0)") : "translateY(30px)",
+        transition: `opacity 0.7s ease ${delay}s, transform 0.5s cubic-bezier(0.16,1,0.3,1) ${inView ? 0 : delay}s`,
+        background: hovered ? "rgba(201,168,76,0.06)" : "rgba(255,255,255,0.03)",
+        backdropFilter: "blur(12px)",
+        border: `1px solid ${hovered ? "rgba(201,168,76,0.5)" : "rgba(201,168,76,0.15)"}`,
+        borderRadius: 16,
+        padding: "24px 24px 20px",
+        cursor: "pointer",
+        position: "relative",
+        overflow: "hidden",
+        boxShadow: hovered ? "0 20px 60px rgba(201,168,76,0.12), 0 0 0 1px rgba(201,168,76,0.3)" : "0 4px 24px rgba(0,0,0,0.3)",
+      }}>
+      {domain.hot && (
+        <span style={{ position: "absolute", top: 14, right: 14, background: "linear-gradient(135deg,#C9A84C,#e8c56b)", color: "#0D1B2A", fontSize: 10, fontWeight: 800, padding: "3px 8px", borderRadius: 20, letterSpacing: "0.08em", textTransform: "uppercase" }}>🔥 Hot</span>
+      )}
+      {domain.featured && !domain.hot && (
+        <span style={{ position: "absolute", top: 14, right: 14, background: "rgba(201,168,76,0.15)", color: "#C9A84C", fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 20, border: "1px solid rgba(201,168,76,0.3)", letterSpacing: "0.08em" }}>Featured</span>
+      )}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+        <span style={{ background: "rgba(201,168,76,0.1)", color: "#C9A84C", fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 6, border: "1px solid rgba(201,168,76,0.2)" }}>{domain.tld}</span>
+        <span style={{ background: "rgba(255,255,255,0.05)", color: "#6B7280", fontSize: 11, padding: "2px 8px", borderRadius: 6 }}>{domain.cat}</span>
+      </div>
+      <div style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 22, fontWeight: 700, color: "#fff", letterSpacing: "-0.01em", marginBottom: 6 }}>{domain.name}</div>
+      <div style={{ color: "#C9A84C", fontSize: 22, fontWeight: 700, fontFamily: "'DM Sans', sans-serif", marginBottom: 12 }}>{domain.price}</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
+        <div style={{ flex: 1, height: 3, background: "rgba(255,255,255,0.07)", borderRadius: 2, overflow: "hidden" }}>
+          <div style={{ width: `${domain.score}%`, height: "100%", background: "linear-gradient(90deg,#C9A84C,#e8c56b)", borderRadius: 2 }} />
+        </div>
+        <span style={{ color: "#C9A84C", fontSize: 11, fontWeight: 600 }}>Score {domain.score}</span>
+      </div>
+      <div style={{ display: "flex", gap: 8 }}>
+        <button style={{ flex: 1, padding: "9px 0", background: "transparent", border: "1px solid rgba(201,168,76,0.4)", color: "#C9A84C", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "'DM Sans', sans-serif", transition: "all 0.2s" }}>Make Offer</button>
+        <button style={{ flex: 1, padding: "9px 0", background: "linear-gradient(135deg,#C9A84C,#a8882e)", color: "#0D1B2A", borderRadius: 8, fontSize: 12, fontWeight: 700, border: "none", cursor: "pointer", fontFamily: "'DM Sans', sans-serif", transition: "all 0.2s" }}>Buy Now</button>
+      </div>
+    </div>
+  );
+}
+
+// ── Main App ──────────────────────────────────────────────────────────────
+export default function WealthyNames() {
+  const [scrollY, setScrollY] = useState(0);
+  const [navSolid, setNavSolid] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeTestimonial, setActiveTestimonial] = useState(0);
+  const [tickerIdx, setTickerIdx] = useState(0);
+  const [appraisalEmail, setAppraisalEmail] = useState("");
+  const [appraisalDomain, setAppraisalDomain] = useState("");
+
+  const tickers = [
+    "🔥 quantum.ai just sold for $148,000",
+    "🔥 nexabank.com just sold for $95,500",
+    "🔥 vaultify.io just sold for $41,200",
+    "🔥 medcore.com just sold for $210,000",
+  ];
+
+  useEffect(() => {
+    const onScroll = () => { setScrollY(window.scrollY); setNavSolid(window.scrollY > 60); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const toggleTheme = () => {
-    setIsDark(d => !d);
-    setKnobBounce(true);
-    setTimeout(() => setKnobBounce(false), 420);
-  };
+  useEffect(() => {
+    const t = setInterval(() => setActiveTestimonial(i => (i + 1) % TESTIMONIALS.length), 4500);
+    return () => clearInterval(t);
+  }, []);
 
-  const filtered = domains.filter(d =>
-    !search ||
-    d.name.toLowerCase().includes(search.toLowerCase()) ||
-    d.category.toLowerCase().includes(search.toLowerCase())
-  );
+  useEffect(() => {
+    const t = setInterval(() => setTickerIdx(i => (i + 1) % tickers.length), 3000);
+    return () => clearInterval(t);
+  }, []);
 
-  const btnGold = (extra = {}) => ({
-    background: T.gold, color: "#0D1B2A", border: "none", borderRadius: 7,
-    fontFamily: ff.body, fontWeight: 700, cursor: "pointer",
-    transition: "all 0.2s", ...extra,
-  });
-  const btnGhost = (extra = {}) => ({
-    background: "transparent", color: T.gold,
-    border: `1.5px solid ${T.goldBorder}`, borderRadius: 7,
-    fontFamily: ff.body, fontWeight: 500, cursor: "pointer",
-    transition: "all 0.2s", ...extra,
-  });
-  const inputStyle = (extra = {}) => ({
-    background: T.inputBg, border: `1px solid ${T.goldBorder}`,
-    borderRadius: 8, color: T.text, fontFamily: ff.body, outline: "none", ...extra,
-  });
-
-  // Framer Motion Animation Variants for Staggered Reveal
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.1, delayChildren: 0.1 }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 30 },
-    visible: { 
-      opacity: 1, 
-      y: 0,
-      transition: { type: "spring", stiffness: 100, damping: 20 }
-    }
-  };
+  const filtered = DOMAINS.filter(d => d.name.toLowerCase().includes(searchQuery.toLowerCase()));
 
   return (
-    <div style={{ fontFamily: ff.body, background: T.bg, color: T.text, minHeight: "100vh",
-                  overflowX: "hidden", transition: "background 0.4s, color 0.4s" }}>
+    <div style={{ fontFamily: "'DM Sans', 'Inter', sans-serif", background: "#0D1B2A", color: "#fff", minHeight: "100vh", overflowX: "hidden" }}>
+
+      {/* Google Fonts */}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: #0D1B2A; } ::-webkit-scrollbar-thumb { background: #C9A84C; border-radius: 2px; }
+        @keyframes ticker-slide { 0% { transform: translateY(100%); opacity: 0; } 10% { transform: translateY(0); opacity: 1; } 90% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-100%); opacity: 0; } }
+        @keyframes float { 0%,100% { transform: translateY(0px) rotate(0deg); } 50% { transform: translateY(-18px) rotate(2deg); } }
+        @keyframes float2 { 0%,100% { transform: translateY(0px) rotate(0deg); } 50% { transform: translateY(-12px) rotate(-2deg); } }
+        @keyframes pulse-gold { 0%,100% { box-shadow: 0 0 20px rgba(201,168,76,0.3); } 50% { box-shadow: 0 0 40px rgba(201,168,76,0.6); } }
+        @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        @keyframes gradient-shift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .nav-link { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 14px; font-weight: 500; letter-spacing: 0.02em; transition: color 0.2s; position: relative; }
+        .nav-link:hover { color: #C9A84C; }
+        .nav-link::after { content: ''; position: absolute; bottom: -4px; left: 0; width: 0; height: 1px; background: #C9A84C; transition: width 0.25s; }
+        .nav-link:hover::after { width: 100%; }
+        .gold-btn { background: linear-gradient(135deg,#C9A84C,#a8882e); color: #0D1B2A; border: none; border-radius: 8px; padding: 11px 24px; font-weight: 700; font-size: 14px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: transform 0.2s, box-shadow 0.2s; animation: pulse-gold 3s infinite; }
+        .gold-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 30px rgba(201,168,76,0.4); }
+        .ghost-btn { background: transparent; color: #C9A84C; border: 1px solid rgba(201,168,76,0.5); border-radius: 8px; padding: 11px 24px; font-weight: 600; font-size: 14px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+        .ghost-btn:hover { background: rgba(201,168,76,0.1); border-color: #C9A84C; }
+        .search-input { background: rgba(255,255,255,0.05); border: 1px solid rgba(201,168,76,0.2); border-radius: 12px; color: #fff; font-size: 15px; font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+        .search-input:focus { border-color: rgba(201,168,76,0.6); box-shadow: 0 0 0 3px rgba(201,168,76,0.1); }
+        .search-input::placeholder { color: rgba(255,255,255,0.3); }
+        input::placeholder { color: rgba(255,255,255,0.35) !important; }
+      `}</style>
 
       {/* ── NAVBAR ── */}
       <nav style={{
-        position: "sticky", top: 0, zIndex: 100,
-        background: scrolled ? T.navBg : (isDark ? "rgba(13,27,42,0.7)" : "rgba(245,239,228,0.80)"),
-        backdropFilter: "blur(18px)",
-        borderBottom: `1px solid ${scrolled ? T.goldBorder : "transparent"}`,
-        transition: "all 0.35s ease",
-        padding: "0 2rem",
+        position: "fixed", top: 0, left: 0, right: 0, zIndex: 100,
+        padding: "0 40px", height: 68,
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        backdropFilter: navSolid ? "blur(20px)" : "none",
+        background: navSolid ? "rgba(13,27,42,0.92)" : "transparent",
+        borderBottom: navSolid ? "1px solid rgba(201,168,76,0.1)" : "none",
+        transition: "all 0.4s ease",
       }}>
-        <div style={{ maxWidth: 1200, margin: "0 auto", display: "flex",
-                      alignItems: "center", justifyContent: "space-between", height: 64 }}>
-          <div style={{ fontFamily: ff.heading, fontSize: 20, fontWeight: 700, color: T.gold }}>
-            WealthyNames<span style={{ color: T.muted2, fontWeight: 300 }}>.com</span>
-          </div>
-          <div style={{ display: "flex", gap: 26, alignItems: "center" }}>
-            {["Browse Domains", "Sell", "Appraisal", "Blog"].map(item => (
-              <span key={item} onClick={() => setActiveNav(item)} style={{
-                fontSize: 13.5, fontWeight: 500, cursor: "pointer", letterSpacing: "0.2px",
-                color: activeNav === item ? T.gold : T.muted,
-                transition: "color 0.2s",
-              }}>{item}</span>
-            ))}
-          </div>
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <button onClick={toggleTheme} title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"} style={{
-              display: "flex", alignItems: "center", gap: 8, background: T.bg3, border: `1.5px solid ${T.goldBorder}`,
-              borderRadius: 30, padding: "5px 14px 5px 7px", cursor: "pointer", transition: "all 0.35s ease", fontFamily: ff.body,
-            }}>
-              <span className={knobBounce ? "knob-bounce" : ""} style={{
-                width: 26, height: 26, borderRadius: "50%", background: T.gold, display: "flex", alignItems: "center",
-                justifyContent: "center", fontSize: 14, flexShrink: 0, transition: "background 0.3s",
-              }}>
-                {isDark ? "🌙" : "☀️"}
-              </span>
-              <span style={{ fontSize: 11, fontWeight: 700, color: T.gold, letterSpacing: "0.8px" }}>
-                {isDark ? "DARK" : "LIGHT"}
-              </span>
-            </button>
-            <span style={{ fontSize: 13, color: T.muted, cursor: "pointer" }}>Login</span>
-            <button style={btnGold({ padding: "8px 18px", fontSize: 13 })}>Get Started</button>
-          </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 700, color: "#C9A84C", letterSpacing: "0.02em" }}>WealthyNames</span>
+          <span style={{ color: "rgba(201,168,76,0.5)", fontSize: 20, fontWeight: 300, marginTop: -2 }}>.com</span>
+        </div>
+        <div style={{ display: "flex", gap: 32, alignItems: "center" }}>
+          {["Browse Domains", "Sell a Domain", "Appraisal", "Blog", "About"].map(item => (
+            <a key={item} href="#" className="nav-link">{item}</a>
+          ))}
+        </div>
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <a href="#" className="nav-link">Login</a>
+          <button className="gold-btn" style={{ animation: "none" }}>Get Started</button>
         </div>
       </nav>
 
-      {/* ── HERO ── */}
-      <section style={{
-        minHeight: "92vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-        textAlign: "center", padding: "4rem 2rem 3rem", position: "relative", overflow: "hidden", background: T.bg, transition: "background 0.4s",
-      }}>
-        <div style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden" }}>
-          <div style={{
-            position: "absolute", top: "-10%", left: "-5%", width: 600, height: 600, borderRadius: "50%",
-            background: isDark ? "radial-gradient(circle, rgba(201,168,76,0.13) 0%, transparent 65%)" : "radial-gradient(circle, rgba(168,131,30,0.14) 0%, transparent 65%)",
-            animation: "meshDrift 18s ease-in-out infinite",
-          }} />
-          <div style={{
-            position: "absolute", bottom: "-15%", right: "-8%", width: 500, height: 500, borderRadius: "50%",
-            background: isDark ? "radial-gradient(circle, rgba(201,168,76,0.09) 0%, transparent 65%)" : "radial-gradient(circle, rgba(168,131,30,0.10) 0%, transparent 65%)",
-            animation: "meshDrift2 22s ease-in-out infinite",
-          }} />
-          <div style={{
-            position: "absolute", inset: 0, opacity: isDark ? 0.04 : 0.06,
-            backgroundImage: `linear-gradient(${isDark ? "rgba(201,168,76,1)" : "rgba(168,131,30,0.5)"} 1px, transparent 1px),
-                              linear-gradient(90deg, ${isDark ? "rgba(201,168,76,1)" : "rgba(168,131,30,0.5)"} 1px, transparent 1px)`,
-            backgroundSize: "55px 55px", transition: "opacity 0.4s",
-          }} />
+      {/* ── HERO SECTION ── */}
+      <section style={{ position: "relative", minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", overflow: "hidden", paddingTop: 68 }}>
+        <ParticleCanvas />
+
+        {/* Mesh gradient orbs */}
+        <div style={{ position: "absolute", top: "15%", left: "8%", width: 400, height: 400, borderRadius: "50%", background: "radial-gradient(circle, rgba(201,168,76,0.12) 0%, transparent 70%)", animation: "float 8s ease-in-out infinite", pointerEvents: "none" }} />
+        <div style={{ position: "absolute", bottom: "20%", right: "10%", width: 300, height: 300, borderRadius: "50%", background: "radial-gradient(circle, rgba(201,168,76,0.08) 0%, transparent 70%)", animation: "float2 10s ease-in-out infinite", pointerEvents: "none" }} />
+        <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", width: 700, height: 700, borderRadius: "50%", background: "radial-gradient(circle, rgba(13,40,80,0.4) 0%, transparent 60%)", pointerEvents: "none" }} />
+
+        {/* Ticker */}
+        <div style={{ position: "absolute", top: 86, width: "100%", display: "flex", justifyContent: "center" }}>
+          <div style={{ background: "rgba(201,168,76,0.08)", border: "1px solid rgba(201,168,76,0.2)", borderRadius: 20, padding: "5px 18px", overflow: "hidden", height: 28, minWidth: 280, position: "relative" }}>
+            <div key={tickerIdx} style={{ fontSize: 12, color: "#C9A84C", fontWeight: 600, animation: "ticker-slide 3s ease-in-out" }}>{tickers[tickerIdx]}</div>
+          </div>
         </div>
 
-        {/* Framer Motion for Hero Fade-in */}
-        <motion.div 
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, type: "spring", bounce: 0.4 }}
-          style={{ position: "relative", maxWidth: 820 }}
-        >
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 7, background: T.pillBg, border: `1px solid ${T.goldBorder}`, borderRadius: 20, padding: "5px 14px", marginBottom: 24 }}>
-            <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#10B981", boxShadow: "0 0 6px #10B981", flexShrink: 0 }} />
-            <span style={{ fontSize: 11, color: T.gold, fontWeight: 700, letterSpacing: "1px" }}>THE WORLD'S MOST EXCLUSIVE DOMAIN MARKETPLACE</span>
+        {/* Hero content */}
+        <div style={{ position: "relative", zIndex: 2, textAlign: "center", maxWidth: 820, padding: "0 24px" }}>
+          <div style={{ opacity: 1, transform: "none", transition: "all 1s" }}>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "rgba(201,168,76,0.08)", border: "1px solid rgba(201,168,76,0.2)", borderRadius: 20, padding: "6px 16px", marginBottom: 28, fontSize: 12, color: "#C9A84C", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>
+              ◈ The World's Most Exclusive Domain Marketplace
+            </div>
+
+            <h1 style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "clamp(48px,7vw,88px)", fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", marginBottom: 24, color: "#fff" }}>
+              Own the Name.<br />
+              <span style={{ background: "linear-gradient(135deg,#C9A84C,#e8d48a,#C9A84C)", backgroundSize: "200% auto", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", animation: "gradient-shift 4s linear infinite" }}>Own the Future.</span>
+            </h1>
+
+            <p style={{ fontSize: 18, color: "rgba(255,255,255,0.6)", lineHeight: 1.7, marginBottom: 36, maxWidth: 560, margin: "0 auto 36px" }}>
+              10,000+ premium domains. Trusted by founders, investors, and enterprises worldwide. Curated for those who understand that the right name is everything.
+            </p>
+
+            <div style={{ display: "flex", gap: 14, justifyContent: "center", marginBottom: 44 }}>
+              <button className="gold-btn" style={{ fontSize: 16, padding: "14px 32px", borderRadius: 12 }}>Browse Premium Domains</button>
+              <button className="ghost-btn" style={{ fontSize: 16, padding: "14px 32px", borderRadius: 12 }}>Get Free Appraisal</button>
+            </div>
+
+            {/* Search bar */}
+            <div style={{ display: "flex", gap: 0, maxWidth: 580, margin: "0 auto", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(201,168,76,0.25)", borderRadius: 14, padding: "6px 6px 6px 18px", alignItems: "center", backdropFilter: "blur(10px)" }}>
+              <span style={{ color: "rgba(255,255,255,0.35)", fontSize: 18, marginRight: 10 }}>⌕</span>
+              <input className="search-input" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search premium domains..." style={{ flex: 1, border: "none", background: "transparent", padding: "8px 0", fontSize: 15 }} />
+              <select style={{ background: "rgba(201,168,76,0.12)", border: "1px solid rgba(201,168,76,0.2)", color: "#C9A84C", borderRadius: 8, padding: "8px 12px", fontSize: 13, fontFamily: "'DM Sans', sans-serif", cursor: "pointer", marginRight: 6 }}>
+                <option>All TLDs</option>
+                <option>.COM</option>
+                <option>.AI</option>
+                <option>.IO</option>
+                <option>.CO</option>
+              </select>
+              <button className="gold-btn" style={{ animation: "none", borderRadius: 9, padding: "10px 22px", fontSize: 14 }}>Search</button>
+            </div>
           </div>
-          <h1 style={{ fontFamily: ff.heading, fontSize: "clamp(36px,6vw,68px)", fontWeight: 900, lineHeight: 1.1, letterSpacing: "-1.5px", marginBottom: 18, color: T.text }}>
-            Own the Name.<br />
-            <span style={{ color: T.gold, fontStyle: "italic" }}>Own the Future.</span>
-          </h1>
-          <p style={{ fontSize: 16, color: T.muted, lineHeight: 1.7, maxWidth: 490, margin: "0 auto 30px" }}>
-            10,000+ premium domains curated for founders, investors, and enterprises who know the right name changes everything.
-          </p>
-          <div style={{ display: "flex", gap: 12, justifyContent: "center", marginBottom: 36, flexWrap: "wrap" }}>
-            <button style={{ ...btnGold({ padding: "14px 28px", fontSize: 15, borderRadius: 9 }), animation: "goldPulse 3s ease infinite" }}>Browse Premium Domains →</button>
-            <button style={btnGhost({ padding: "14px 22px", fontSize: 15 })}>Get Free Appraisal</button>
+
+          {/* Trust stats */}
+          <div style={{ display: "flex", gap: 0, justifyContent: "center", marginTop: 60, padding: "24px 32px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(201,168,76,0.1)", borderRadius: 16, backdropFilter: "blur(10px)", flexWrap: "wrap" }}>
+            {[
+              { label: "Domains Listed", val: 10000, suffix: "+" },
+              { label: "In Sales Completed", val: 50, suffix: "M+" },
+              { label: "Happy Buyers", val: 5000, suffix: "+" },
+              { label: "Success Rate", val: 98, suffix: "%" },
+            ].map((stat, i) => (
+              <div key={i} style={{ flex: 1, minWidth: 140, textAlign: "center", padding: "8px 24px", borderRight: i < 3 ? "1px solid rgba(201,168,76,0.1)" : "none" }}>
+                <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 32, fontWeight: 700, color: "#C9A84C" }}>
+                  {stat.label === "In Sales Completed" && "$"}<Counter end={stat.val} suffix={stat.suffix} />
+                </div>
+                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.45)", marginTop: 4, letterSpacing: "0.05em", textTransform: "uppercase" }}>{stat.label}</div>
+              </div>
+            ))}
           </div>
-          
-          <div style={{ display: "flex", alignItems: "center", background: T.inputBg, border: `1px solid ${T.goldBorder}`, borderRadius: 10, padding: "4px 4px 4px 16px", maxWidth: 520, margin: "0 auto 42px", backdropFilter: "blur(8px)", transition: "background 0.4s" }}>
-            <span style={{ display: "flex", alignItems: "center", marginRight: 8, opacity: 0.45 }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-            </span>
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search domains — try 'forge', 'crypto', 'ai'…" style={{ flex: 1, background: "none", border: "none", outline: "none", color: T.text, fontSize: 13.5, fontFamily: ff.body, padding: "9px 0" }} />
-            <button style={btnGold({ padding: "10px 20px", fontSize: 13, borderRadius: 7 })}>Search</button>
-          </div>
-        </motion.div>
+        </div>
+
+        {/* Scroll indicator */}
+        <div style={{ position: "absolute", bottom: 32, left: "50%", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, opacity: 0.5 }}>
+          <span style={{ fontSize: 11, letterSpacing: "0.15em", textTransform: "uppercase", color: "#C9A84C" }}>Scroll</span>
+          <div style={{ width: 1, height: 40, background: "linear-gradient(to bottom, #C9A84C, transparent)" }} />
+        </div>
       </section>
 
-      {/* ── SALES TICKER ── */}
-      <div style={{ background: T.tickerBg, borderTop: `1px solid ${T.goldBorder}`, borderBottom: `1px solid ${T.goldBorder}`, padding: "11px 0", overflow: "hidden", transition: "background 0.4s" }}>
-        <div style={{ display: "flex", animation: "ticker 28s linear infinite", width: "max-content" }}>
-          {[...sales, ...sales].map((s, i) => (
-            <span key={i} style={{ whiteSpace: "nowrap", fontSize: 12.5, color: T.gold, fontWeight: 500, padding: "0 36px" }}>{s}</span>
+      {/* ── MARQUEE LOGOS ── */}
+      <div style={{ padding: "20px 0", borderTop: "1px solid rgba(201,168,76,0.08)", borderBottom: "1px solid rgba(201,168,76,0.08)", overflow: "hidden", background: "rgba(255,255,255,0.01)" }}>
+        <div style={{ display: "flex", animation: "marquee 25s linear infinite", width: "max-content", gap: 60, alignItems: "center" }}>
+          {["As seen in", "TechCrunch", "Forbes", "Bloomberg", "The Verge", "Wired", "Domain Investor", "DNjournal", "As seen in", "TechCrunch", "Forbes", "Bloomberg", "The Verge", "Wired", "Domain Investor", "DNjournal"].map((t, i) => (
+            <span key={i} style={{ fontSize: t === "As seen in" ? 11 : 15, color: t === "As seen in" ? "rgba(255,255,255,0.25)" : "rgba(255,255,255,0.18)", fontWeight: t === "As seen in" ? 400 : 600, letterSpacing: "0.08em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{t}</span>
           ))}
         </div>
       </div>
 
-      {/* ── FEATURED DOMAINS (WITH STAGGERED REVEALS) ── */}
-      <section style={{ padding: "80px 2rem", maxWidth: 1100, margin: "0 auto" }}>
-        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 30 }}>
-          <div>
-            <p style={{ fontSize: 11, letterSpacing: "2px", color: T.gold, fontWeight: 700, marginBottom: 6, textTransform: "uppercase" }}>Curated Selection</p>
-            <h2 style={{ fontFamily: ff.heading, fontSize: 32, fontWeight: 700, color: T.text, margin: 0 }}>Hand-Picked Premium Domains</h2>
+      {/* ── FEATURED DOMAINS ── */}
+      <section style={{ padding: "100px 40px", maxWidth: 1200, margin: "0 auto" }}>
+        <Reveal>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 52 }}>
+            <div>
+              <span style={{ fontSize: 12, color: "#C9A84C", fontWeight: 600, letterSpacing: "0.15em", textTransform: "uppercase" }}>◈ Curated Selection</span>
+              <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px,4vw,52px)", fontWeight: 700, marginTop: 8, lineHeight: 1.2 }}>Hand-Picked Premium Domains</h2>
+            </div>
+            <button className="ghost-btn">View All Domains →</button>
           </div>
-          <button style={btnGhost({ padding: "9px 18px", fontSize: 13 })}>View All Domains →</button>
-        </motion.div>
+        </Reveal>
 
-        {/* The "Spaceship" layout animation for the grid */}
-        <motion.div 
-          variants={containerVariants} 
-          initial="hidden" 
-          whileInView="visible" 
-          viewport={{ once: true, margin: "-100px" }}
-          style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 18 }}
-        >
-          <AnimatePresence>
-            {filtered.map((d) => (
-              <motion.div 
-                layout
-                variants={itemVariants}
-                key={d.name} 
-                className={`spaceship-card ${isDark ? "spaceship-card-dark" : "spaceship-card-light"}`}
-                style={{
-                  background: T.cardBg, backdropFilter: "blur(12px)",
-                  border: `1px solid ${d.featured ? T.goldBorder : T.cardBorder}`,
-                  borderRadius: 14, padding: "22px 20px", cursor: "pointer",
-                  position: "relative", overflow: "hidden",
-                  boxShadow: isDark ? (d.featured ? `0 0 0 1px ${T.goldBorder}, ${T.shadowCard}` : T.shadowCard) : (d.featured ? `0 0 0 1px ${T.goldBorder}, ${T.shadowCard}` : T.shadowCard),
-                }}>
-                {d.hot && <span style={{ position: "absolute", top: 12, right: 12, background: "#EF4444", color: "#fff", fontSize: 9, fontWeight: 700, padding: "3px 9px", borderRadius: 4, letterSpacing: "0.5px" }}>HOT</span>}
-                {d.featured && <span style={{ position: "absolute", top: 12, right: 12, background: T.gold, color: "#0D1B2A", fontSize: 9, fontWeight: 700, padding: "3px 9px", borderRadius: 4, letterSpacing: "0.5px" }}>FEATURED</span>}
-                <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-                  <span style={{ background: T.goldDim, border: `1px solid ${T.goldBorder}`, borderRadius: 4, padding: "2px 8px", fontSize: 10, fontWeight: 700, color: T.gold, letterSpacing: "0.5px" }}>{d.tld}</span>
-                  <span style={{ background: T.tagCatBg, borderRadius: 4, padding: "2px 8px", fontSize: 10, color: T.tagCatColor }}>{d.category}</span>
-                </div>
-                <div style={{ fontFamily: ff.heading, fontSize: 24, fontWeight: 700, marginBottom: 5, color: T.text }}>{d.name}</div>
-                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11.5, color: T.muted2, marginBottom: 14 }}>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                  {d.searches} avg searches/mo
-                </div>
-                <div style={{ fontFamily: ff.heading, fontSize: 20, fontWeight: 700, color: T.gold, marginBottom: 16 }}>{d.price}</div>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <button onClick={() => setOfferDomain(d)} style={btnGhost({ flex: 1, padding: "9px 0", fontSize: 12 })}>Make Offer</button>
-                  <button style={btnGold({ flex: 1, padding: "9px 0", fontSize: 12 })}>Buy Now</button>
-                </div>
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </motion.div>
+        {/* Search filter pill */}
+        {searchQuery && (
+          <Reveal>
+            <div style={{ marginBottom: 24, fontSize: 14, color: "rgba(255,255,255,0.5)" }}>
+              Showing results for "<span style={{ color: "#C9A84C" }}>{searchQuery}</span>" — {filtered.length} domains found
+            </div>
+          </Reveal>
+        )}
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(270px,1fr))", gap: 20 }}>
+          {(searchQuery ? filtered : DOMAINS).map((d, i) => <DomainCard key={d.name} domain={d} delay={i * 0.07} />)}
+        </div>
+      </section>
+
+      {/* ── HOW IT WORKS ── */}
+      <section style={{ padding: "100px 40px", background: "rgba(255,255,255,0.015)", borderTop: "1px solid rgba(201,168,76,0.06)", borderBottom: "1px solid rgba(201,168,76,0.06)" }}>
+        <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+          <Reveal>
+            <div style={{ textAlign: "center", marginBottom: 70 }}>
+              <span style={{ fontSize: 12, color: "#C9A84C", fontWeight: 600, letterSpacing: "0.15em", textTransform: "uppercase" }}>◈ Simple Process</span>
+              <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(28px,4vw,48px)", fontWeight: 700, marginTop: 8 }}>How WealthyNames Works</h2>
+            </div>
+          </Reveal>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 40, alignItems: "start" }}>
+            {/* Buyers */}
+            <div>
+              <Reveal direction="left">
+                <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "#C9A84C", marginBottom: 32 }}>For Buyers</h3>
+              </Reveal>
+              {["Search & Discover", "Make an Offer or Buy Now", "Pay Securely via Escrow", "Instant Domain Transfer"].map((step, i) => (
+                <Reveal key={step} delay={i * 0.1} direction="left">
+                  <div style={{ display: "flex", gap: 16, marginBottom: 28 }}>
+                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: "linear-gradient(135deg,#C9A84C,#a8882e)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800, color: "#0D1B2A", flexShrink: 0, marginTop: 2 }}>{i + 1}</div>
+                    <div>
+                      <div style={{ fontWeight: 600, marginBottom: 4 }}>{step}</div>
+                      <div style={{ fontSize: 14, color: "rgba(255,255,255,0.5)", lineHeight: 1.6 }}>Browse our curated selection, submit offers, and complete your acquisition with full escrow protection.</div>
+                    </div>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+
+            {/* Divider */}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", paddingTop: 60 }}>
+              <div style={{ width: 1, flex: 1, background: "linear-gradient(to bottom, transparent, rgba(201,168,76,0.3), transparent)" }} />
+              <div style={{ width: 40, height: 40, borderRadius: "50%", border: "1px solid rgba(201,168,76,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, color: "#C9A84C", margin: "12px 0" }}>◈</div>
+              <div style={{ width: 1, flex: 1, background: "linear-gradient(to bottom, transparent, rgba(201,168,76,0.3), transparent)" }} />
+            </div>
+
+            {/* Sellers */}
+            <div>
+              <Reveal direction="right">
+                <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "#C9A84C", marginBottom: 32 }}>For Sellers</h3>
+              </Reveal>
+              {["Submit Your Domain", "Expert Listing Review", "Receive & Negotiate Offers", "Get Paid Promptly"].map((step, i) => (
+                <Reveal key={step} delay={i * 0.1} direction="right">
+                  <div style={{ display: "flex", gap: 16, marginBottom: 28 }}>
+                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: "rgba(201,168,76,0.1)", border: "1px solid rgba(201,168,76,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800, color: "#C9A84C", flexShrink: 0, marginTop: 2 }}>{i + 1}</div>
+                    <div>
+                      <div style={{ fontWeight: 600, marginBottom: 4 }}>{step}</div>
+                      <div style={{ fontSize: 14, color: "rgba(255,255,255,0.5)", lineHeight: 1.6 }}>Our team reviews every submission to maintain marketplace quality, then handles buyer outreach on your behalf.</div>
+                    </div>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* ── CATEGORIES ── */}
-      <section style={{ padding: "80px 2rem", maxWidth: 1100, margin: "0 auto" }}>
-        <p style={{ fontSize: 11, letterSpacing: "2px", color: T.gold, fontWeight: 700, marginBottom: 6, textTransform: "uppercase" }}>Browse by Niche</p>
-        <h2 style={{ fontFamily: ff.heading, fontSize: 32, fontWeight: 700, color: T.text, marginBottom: 30 }}>Domain Categories</h2>
-        
-        <motion.div 
-          variants={containerVariants} 
-          initial="hidden" 
-          whileInView="visible" 
-          viewport={{ once: true, margin: "-50px" }}
-          style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 12 }}
-        >
-          {categories.map((cat) => (
-            <motion.div 
-              variants={itemVariants}
-              key={cat.name} 
-              className={`spaceship-card ${isDark ? "spaceship-card-dark" : "spaceship-card-light"}`}
-              style={{
-                background: T.catBg, border: `1px solid ${T.cardBorder}`,
-                borderRadius: 12, padding: "20px 18px", cursor: "pointer",
-                boxShadow: isDark ? "none" : T.shadowCard,
-              }}>
-              <div style={{ color: T.gold, marginBottom: 10 }}><CatIcon type={cat.icon} size={24} color={T.gold} /></div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: T.text, marginBottom: 3 }}>{cat.name}</div>
-              <div style={{ fontSize: 11.5, color: T.muted2 }}>{cat.count} domains</div>
-            </motion.div>
-          ))}
-        </motion.div>
+      <section style={{ padding: "100px 40px", maxWidth: 1200, margin: "0 auto" }}>
+        <Reveal>
+          <div style={{ textAlign: "center", marginBottom: 60 }}>
+            <span style={{ fontSize: 12, color: "#C9A84C", fontWeight: 600, letterSpacing: "0.15em", textTransform: "uppercase" }}>◈ Domain Categories</span>
+            <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(28px,4vw,48px)", fontWeight: 700, marginTop: 8 }}>Browse by Industry</h2>
+          </div>
+        </Reveal>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))", gap: 16 }}>
+          {CATEGORIES.map((cat, i) => {
+            const [ref, inView] = useInView();
+            const [hov, setHov] = useState(false);
+            return (
+              <div key={cat.name} ref={ref} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+                style={{
+                  opacity: inView ? 1 : 0,
+                  transform: inView ? (hov ? "translateY(-6px)" : "none") : "translateY(30px)",
+                  transition: `opacity 0.6s ease ${i * 0.06}s, transform 0.4s ease`,
+                  background: hov ? "rgba(201,168,76,0.08)" : "rgba(255,255,255,0.02)",
+                  border: `1px solid ${hov ? "rgba(201,168,76,0.4)" : "rgba(255,255,255,0.06)"}`,
+                  borderRadius: 14, padding: "28px 24px", cursor: "pointer",
+                  transition: `all 0.4s cubic-bezier(0.16,1,0.3,1) ${i * 0.05}s`,
+                }}>
+                <div style={{ fontSize: 28, marginBottom: 12, color: "#C9A84C" }}>{cat.icon}</div>
+                <div style={{ fontWeight: 600, marginBottom: 6 }}>{cat.name}</div>
+                <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)" }}>Browse collection →</div>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
-      {/* ── MAKE OFFER MODAL (WITH SPRING PHYSICS) ── */}
-      <AnimatePresence>
-        {offerDomain && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.70)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center" }} 
-            onClick={() => setOfferDomain(null)}
-          >
-            <motion.div 
-              initial={{ scale: 0.9, y: 30, opacity: 0 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.9, y: 30, opacity: 0 }}
-              transition={{ type: "spring", damping: 25, stiffness: 350 }}
-              style={{ background: T.modalBg, border: `1px solid ${T.goldBorder}`, borderRadius: 16, padding: "32px", width: 400, maxWidth: "90vw" }} 
-              onClick={e => e.stopPropagation()}
-            >
-              <h3 style={{ fontFamily: ff.heading, fontSize: 21, fontWeight: 700, marginBottom: 4, color: T.text }}>Make an Offer</h3>
-              <div style={{ fontFamily: ff.heading, fontSize: 26, fontWeight: 700, color: T.gold, marginBottom: 16 }}>{offerDomain.name}</div>
-              <p style={{ fontSize: 13, color: T.muted2, marginBottom: 18 }}>
-                Listed at <strong style={{ color: T.text }}>{offerDomain.price}</strong>. Enter your offer below.
-              </p>
-              <input placeholder="Your offer (e.g. $35,000)" style={inputStyle({ width: "100%", padding: "11px 14px", fontSize: 14, marginBottom: 12, boxSizing: "border-box" })} />
-              <input placeholder="Your email address" style={inputStyle({ width: "100%", padding: "11px 14px", fontSize: 14, marginBottom: 20, boxSizing: "border-box", border: `1px solid ${T.sectionBorder}` })} />
-              <button style={btnGold({ width: "100%", padding: "13px", fontSize: 14, borderRadius: 8 })}>Submit Offer</button>
-              <button onClick={() => setOfferDomain(null)} style={{ width: "100%", background: "transparent", color: T.muted2, border: "none", padding: "10px", fontSize: 13, cursor: "pointer", fontFamily: ff.body, marginTop: 4 }}>
-                Cancel
-              </button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* ── SOCIAL PROOF & TESTIMONIALS ── */}
+      <section style={{ padding: "100px 40px", background: "linear-gradient(135deg, rgba(201,168,76,0.04) 0%, rgba(13,27,42,0) 50%, rgba(201,168,76,0.04) 100%)", borderTop: "1px solid rgba(201,168,76,0.06)" }}>
+        <div style={{ maxWidth: 900, margin: "0 auto" }}>
+          <Reveal>
+            <div style={{ textAlign: "center", marginBottom: 60 }}>
+              <span style={{ fontSize: 12, color: "#C9A84C", fontWeight: 600, letterSpacing: "0.15em", textTransform: "uppercase" }}>◈ Trusted Worldwide</span>
+              <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(28px,4vw,48px)", fontWeight: 700, marginTop: 8 }}>What Our Clients Say</h2>
+            </div>
+          </Reveal>
+
+          {/* Testimonial */}
+          <div style={{ position: "relative", minHeight: 200 }}>
+            {TESTIMONIALS.map((t, i) => (
+              <div key={i} style={{
+                position: i === 0 ? "relative" : "absolute", top: 0, left: 0, right: 0,
+                opacity: i === activeTestimonial ? 1 : 0,
+                transform: i === activeTestimonial ? "translateY(0)" : "translateY(20px)",
+                transition: "all 0.6s ease",
+                textAlign: "center", pointerEvents: i === activeTestimonial ? "auto" : "none",
+              }}>
+                <div style={{ fontSize: 48, color: "rgba(201,168,76,0.2)", fontFamily: "Georgia", lineHeight: 1, marginBottom: 16 }}>"</div>
+                <p style={{ fontSize: 20, lineHeight: 1.7, color: "rgba(255,255,255,0.8)", fontStyle: "italic", fontFamily: "'Cormorant Garamond', serif", marginBottom: 24, maxWidth: 700, margin: "0 auto 24px" }}>{t.text}</p>
+                <div style={{ fontWeight: 700, marginBottom: 4 }}>{t.name}</div>
+                <div style={{ fontSize: 13, color: "rgba(201,168,76,0.7)" }}>{t.role}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 40 }}>
+            {TESTIMONIALS.map((_, i) => (
+              <button key={i} onClick={() => setActiveTestimonial(i)} style={{ width: i === activeTestimonial ? 24 : 8, height: 8, borderRadius: 4, background: i === activeTestimonial ? "#C9A84C" : "rgba(201,168,76,0.2)", border: "none", cursor: "pointer", transition: "all 0.3s" }} />
+            ))}
+          </div>
+
+          {/* Trust badges */}
+          <Reveal>
+            <div style={{ display: "flex", gap: 16, justifyContent: "center", marginTop: 60, flexWrap: "wrap" }}>
+              {["SSL Secured", "Escrow Protected", "Verified Listings", "5-Star Rated"].map(badge => (
+                <div key={badge} style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(255,255,255,0.03)", border: "1px solid rgba(201,168,76,0.15)", borderRadius: 20, padding: "8px 18px", fontSize: 13, color: "rgba(255,255,255,0.7)" }}>
+                  <span style={{ color: "#10B981" }}>✓</span> {badge}
+                </div>
+              ))}
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ── FREE APPRAISAL CTA ── */}
+      <section style={{ padding: "100px 40px", position: "relative", overflow: "hidden" }}>
+        <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center, rgba(201,168,76,0.08) 0%, transparent 70%)" }} />
+        <div style={{ maxWidth: 680, margin: "0 auto", textAlign: "center", position: "relative" }}>
+          <Reveal>
+            <span style={{ fontSize: 12, color: "#C9A84C", fontWeight: 600, letterSpacing: "0.15em", textTransform: "uppercase" }}>◈ Free Tool</span>
+            <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px,4vw,56px)", fontWeight: 700, marginTop: 8, marginBottom: 16, color: "#C9A84C" }}>What Is Your Domain Worth?</h2>
+            <p style={{ fontSize: 17, color: "rgba(255,255,255,0.55)", marginBottom: 36, lineHeight: 1.7 }}>Get a free AI-powered domain valuation in seconds. No sign-up required for your first appraisal.</p>
+            <div style={{ display: "flex", gap: 12, maxWidth: 560, margin: "0 auto", flexWrap: "wrap" }}>
+              <input className="search-input" value={appraisalDomain} onChange={e => setAppraisalDomain(e.target.value)} placeholder="yourdomain.com" style={{ flex: 2, minWidth: 160, padding: "13px 16px", borderRadius: 10 }} />
+              <input className="search-input" value={appraisalEmail} onChange={e => setAppraisalEmail(e.target.value)} placeholder="Your email" style={{ flex: 2, minWidth: 160, padding: "13px 16px", borderRadius: 10 }} />
+              <button className="gold-btn" style={{ flex: 1, minWidth: 120, borderRadius: 10, padding: "13px 20px", fontSize: 14 }}>Get Valuation →</button>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ── BLOG ── */}
+      <section style={{ padding: "80px 40px 100px", background: "rgba(255,255,255,0.015)", borderTop: "1px solid rgba(201,168,76,0.06)" }}>
+        <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+          <Reveal>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 50 }}>
+              <div>
+                <span style={{ fontSize: 12, color: "#C9A84C", fontWeight: 600, letterSpacing: "0.15em", textTransform: "uppercase" }}>◈ Knowledge Base</span>
+                <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(26px,3vw,42px)", fontWeight: 700, marginTop: 8 }}>Latest from the Blog</h2>
+              </div>
+              <button className="ghost-btn">Read All Articles →</button>
+            </div>
+          </Reveal>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(300px,1fr))", gap: 24 }}>
+            {BLOG_POSTS.map((post, i) => {
+              const [ref, inView] = useInView();
+              return (
+                <div key={i} ref={ref} style={{ opacity: inView ? 1 : 0, transform: inView ? "none" : "translateY(30px)", transition: `all 0.7s ease ${i * 0.1}s`, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, overflow: "hidden", cursor: "pointer" }}>
+                  <div style={{ height: 140, background: `linear-gradient(135deg, rgba(201,168,76,0.${8 + i * 2}), rgba(13,27,42,0.9))`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 36 }}>
+                    {["◈", "◉", "▲"][i]}
+                  </div>
+                  <div style={{ padding: 24 }}>
+                    <div style={{ fontSize: 12, color: "rgba(201,168,76,0.6)", marginBottom: 10 }}>{post.date}</div>
+                    <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 19, fontWeight: 700, marginBottom: 10, lineHeight: 1.4 }}>{post.title}</h3>
+                    <p style={{ fontSize: 14, color: "rgba(255,255,255,0.5)", lineHeight: 1.6 }}>{post.excerpt}</p>
+                    <div style={{ marginTop: 16, color: "#C9A84C", fontSize: 13, fontWeight: 600 }}>Read More →</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ── FOOTER ── */}
+      <footer style={{ padding: "60px 40px 32px", borderTop: "1px solid rgba(201,168,76,0.12)", background: "rgba(0,0,0,0.3)" }}>
+        <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr", gap: 48, marginBottom: 48 }}>
+            <div>
+              <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 700, color: "#C9A84C", marginBottom: 12 }}>WealthyNames<span style={{ color: "rgba(201,168,76,0.5)" }}>.com</span></div>
+              <p style={{ fontSize: 14, color: "rgba(255,255,255,0.4)", lineHeight: 1.7, maxWidth: 260, marginBottom: 20 }}>The world's most exclusive domain marketplace. Premium domains for visionary founders and savvy investors.</p>
+              <div style={{ display: "flex", gap: 12 }}>
+                {["in", "𝕏", "ig"].map(s => (
+                  <a key={s} href="#" style={{ width: 36, height: 36, borderRadius: 8, border: "1px solid rgba(201,168,76,0.2)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: "#C9A84C", textDecoration: "none", transition: "all 0.2s" }}>{s}</a>
+                ))}
+              </div>
+            </div>
+            {[
+              { title: "Marketplace", links: ["Browse Domains", "Premium .COM", "AI Domains", "Short Names", "New gTLDs"] },
+              { title: "Services", links: ["Sell a Domain", "Free Appraisal", "Broker Service", "Domain Auctions", "Portfolio Review"] },
+              { title: "Company", links: ["About Us", "How It Works", "Blog & Guides", "Contact Us", "Privacy Policy"] },
+            ].map(col => (
+              <div key={col.title}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#C9A84C", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 16 }}>{col.title}</div>
+                {col.links.map(l => <div key={l} style={{ fontSize: 14, color: "rgba(255,255,255,0.45)", marginBottom: 10, cursor: "pointer", transition: "color 0.2s" }}>{l}</div>)}
+              </div>
+            ))}
+          </div>
+
+          {/* Newsletter */}
+          <div style={{ borderTop: "1px solid rgba(201,168,76,0.08)", borderBottom: "1px solid rgba(201,168,76,0.08)", padding: "28px 0", marginBottom: 28, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
+            <div>
+              <div style={{ fontWeight: 600, marginBottom: 4 }}>Get domain deal alerts in your inbox</div>
+              <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)" }}>Premium drops, price reductions, and market insights — weekly.</div>
+            </div>
+            <div style={{ display: "flex", gap: 10 }}>
+              <input className="search-input" placeholder="Your email address" style={{ padding: "10px 16px", borderRadius: 9, minWidth: 220 }} />
+              <button className="gold-btn" style={{ animation: "none", borderRadius: 9 }}>Subscribe</button>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.3)" }}>© 2026 WealthyNames.com — All rights reserved.</div>
+            <div style={{ display: "flex", gap: 24 }}>
+              {["Privacy Policy", "Terms of Service", "Cookie Settings"].map(l => (
+                <a key={l} href="#" style={{ fontSize: 13, color: "rgba(255,255,255,0.3)", textDecoration: "none" }}>{l}</a>
+              ))}
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      {/* Mobile Menu */}
+      {mobileOpen && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(13,27,42,0.98)", display: "flex", flexDirection: "column", padding: 40, backdropFilter: "blur(20px)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 48 }}>
+            <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, color: "#C9A84C" }}>WealthyNames.com</span>
+            <button onClick={() => setMobileOpen(false)} style={{ background: "none", border: "none", color: "#fff", fontSize: 24, cursor: "pointer" }}>✕</button>
+          </div>
+          {["Browse Domains", "Sell a Domain", "Appraisal", "Blog", "About", "Login"].map(item => (
+            <a key={item} href="#" className="nav-link" style={{ fontSize: 28, marginBottom: 24, color: "#fff", fontFamily: "'Cormorant Garamond', serif", fontWeight: 600 }} onClick={() => setMobileOpen(false)}>{item}</a>
+          ))}
+          <button className="gold-btn" style={{ marginTop: "auto", padding: "16px", fontSize: 16, borderRadius: 12, animation: "none" }}>Get Started Free</button>
+        </div>
+      )}
     </div>
   );
 }
